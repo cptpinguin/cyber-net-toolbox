@@ -1,0 +1,27 @@
+{
+  "name": "cyber-net-toolbox",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Boîte à outils web cybersécurité et réseau, 100 % côté client.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check:sinks": "node scripts/check-unsafe-sinks.mjs src index.html",
+    "build": "vite build",
+    "check:dist": "node scripts/check-unsafe-sinks.mjs dist",
+    "build:ci": "npm run typecheck && npm test && npm run check:sinks && npm run build && npm run check:dist",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "typescript": "7.0.2",
+    "vite": "8.4.1",
+    "vitest": "5.1.2"
+  }
+}

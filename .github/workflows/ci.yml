@@ -1,0 +1,62 @@
+# Intégration continue : mêmes contrôles que le build Vercel (npm run build:ci),
+# plus l'audit des dépendances et la vérification des signatures du registre.
+#
+# Durcissement :
+# - actions épinglées par SHA de commit complet (un tag est déplaçable :
+#   cf. compromission de tj-actions/changed-files, mars 2025) ;
+# - GITHUB_TOKEN réduit à contents: read, aucun secret utilisé ;
+# - pas de pull_request_target ni de workflow_run (code de fork exécuté avec
+#   les droits du dépôt) ;
+# - jeton non persisté dans .git/config, aucun cache de dépendances partagé ;
+# - scripts npm d'installation désactivés (.npmrc : ignore-scripts=true).
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+    branches: [main]
+
+# Aucune permission par défaut ; chaque job déclare le strict nécessaire.
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Vérification (Node ${{ matrix.node }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        # 22.12.0 : minimum déclaré dans package.json (engines) ;
+        # 26.x : version utilisée par le projet Vercel.
+        node: ['22.12.0', '26.x']
+    steps:
+      - name: Récupération du dépôt
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Installation de Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+
+      - name: Installation reproductible (lockfile)
+        run: npm ci
+
+      - name: Vérification des signatures du registre npm
+        run: npm audit signatures
+
+      - name: Audit des vulnérabilités connues
+        run: npm audit --audit-level=moderate
+
+      - name: Typecheck, tests, sinks, build, scan du bundle
+        run: npm run build:ci
