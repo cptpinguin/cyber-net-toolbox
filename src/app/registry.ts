@@ -1,3 +1,5 @@
+import { mountCidr } from '../tools/cidr/view';
+import { mountFirewall } from '../tools/firewall/view';
 import { placeholder } from '../tools/placeholder';
 import type { ToolDefinition } from './types';
 
@@ -11,7 +13,7 @@ export const TOOLS: readonly ToolDefinition[] = [
     title: 'Calculateur de sous-réseaux IPv4 / CIDR',
     navLabel: 'Sous-réseaux CIDR',
     summary: 'Adresse réseau, broadcast, plage d\'hôtes, wildcard et représentation binaire.',
-    mount: placeholder('Phase 3'),
+    mount: mountCidr,
   },
   {
     id: 'jwt',
@@ -25,7 +27,7 @@ export const TOOLS: readonly ToolDefinition[] = [
     title: 'Générateur de règles pare-feu Linux',
     navLabel: 'Pare-feu ufw / nftables',
     summary: 'Commandes ufw et syntaxe nftables équivalentes, prêtes à copier.',
-    mount: placeholder('Phase 3'),
+    mount: mountFirewall,
   },
   {
     id: 'encoding',

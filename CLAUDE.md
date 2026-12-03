@@ -21,7 +21,11 @@ Stack : Vite 8 + TypeScript 7 (strict) + CSS natif. Aucune dépendance de produc
 5. **Opérations IPv4 bit à bit** : toujours terminer par `>>> 0` (entiers non signés).
 6. **Cryptographie** : Web Crypto API uniquement (`crypto.subtle`,
    `crypto.getRandomValues`). Jamais `Math.random` pour de l'entropie.
-7. Pas de `data:` URI ni de style inline : `vite.config.ts` fixe
+7. **Sorties destinées à un shell** (pare-feu) : n'interpoler que des valeurs
+   re-formatées depuis des données validées (entiers, adresses) ou filtrées par
+   liste blanche (commentaire). Refuser, ne jamais nettoyer silencieusement.
+   Toute évolution de la syntaxe nftables se valide avec `nft -c -f`.
+8. Pas de `data:` URI ni de style inline : `vite.config.ts` fixe
    `assetsInlineLimit: 0` et désactive le polyfill modulepreload (qui utilise fetch).
 
 ## Architecture
@@ -36,11 +40,14 @@ src/
   app/shell.ts            mise en page, cycle de vie mount/teardown des outils
   lib/dom.ts              fabrique DOM sûre (listes fermées balises/attributs)
   lib/clipboard.ts        navigator.clipboard.writeText
-  lib/components.ts       composants réutilisables (copyButton)
+  lib/components.ts       composants réutilisables (copyButton, field, codeBlock...)
+  lib/result.ts           type Result<T> pour les erreurs de saisie (pas d'exception)
   styles/tokens.css       variables du thème sombre
   styles/base.css         mise en page et composants
   tools/<outil>/<outil>.ts  logique pure, sans DOM, testée (Vitest, env node)
   tools/<outil>/view.ts     rendu via h(), exporte mount(container)
+  tools/cidr/             calculateur IPv4 (parseIPv4, computeSubnet, classifyScope)
+  tools/firewall/         générateur ufw / nftables (réutilise parseNetwork de cidr)
 tests/                    tests transverses (politique d'en-têtes)
 scripts/                  outillage de build (.mjs, hors tsconfig)
 ```
