@@ -1,4 +1,5 @@
 import { mountCidr } from '../tools/cidr/view';
+import { mountDocs } from '../tools/docs/view';
 import { mountEncoding } from '../tools/encoding/view';
 import { mountFirewall } from '../tools/firewall/view';
 import { mountHeaders } from '../tools/headers/view';
@@ -44,6 +45,13 @@ export const TOOLS: readonly ToolDefinition[] = [
     navLabel: 'En-têtes HTTP',
     summary: 'Analyse d\'en-têtes bruts (curl -sI) et génération pour Vercel et Nginx.',
     mount: mountHeaders,
+  },
+  {
+    id: 'docs',
+    title: 'Documentation et glossaire',
+    navLabel: 'Documentation',
+    summary: 'Prise en main, fondamentaux réseau et sécurité, scénarios terrain et glossaire de A à Z.',
+    mount: mountDocs,
   },
 ];
 

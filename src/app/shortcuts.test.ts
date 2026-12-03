@@ -30,6 +30,18 @@ describe('raccourcis clavier', () => {
   it('"/" donne le focus au premier champ', () => {
     expect(resolveShortcut(key({ code: 'Period', key: '/' }), 5)).toEqual({ kind: 'focus-input' });
   });
+  it('Digit6 ouvre le sixième module (documentation) quand il existe', () => {
+    expect(resolveShortcut(key({ code: 'Digit6', key: '-' }), 6)).toEqual({ kind: 'tool', index: 5 });
+  });
+  it('"?" ouvre la documentation, quelle que soit la disposition', () => {
+    expect(resolveShortcut(key({ code: 'Comma', key: '?' }), 6)).toEqual({ kind: 'help' });
+    expect(resolveShortcut(key({ code: 'Slash', key: '?' }), 6)).toEqual({ kind: 'help' });
+  });
+  it('"?" est ignoré pendant la saisie et avec Ctrl/Alt/Méta', () => {
+    expect(resolveShortcut(key({ key: '?', inEditable: true }), 6)).toBeNull();
+    expect(resolveShortcut(key({ key: '?', ctrlKey: true }), 6)).toBeNull();
+    expect(resolveShortcut(key({ key: '?', altKey: true }), 6)).toBeNull();
+  });
   it('ignore Digit0', () => {
     expect(resolveShortcut(key({ code: 'Digit0', key: '0' }), 5)).toBeNull();
   });

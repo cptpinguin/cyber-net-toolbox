@@ -1,4 +1,5 @@
 import { clear, h, setText } from '../lib/dom';
+import { requestToolHelp } from '../tools/docs/navigation';
 import { DEFAULT_TOOL, TOOLS } from './registry';
 import { navigate, routeHref, startRouter } from './router';
 import { installShortcuts } from './shortcuts';
@@ -25,10 +26,19 @@ export function startApp(root: HTMLElement): void {
   const title = h('h1', { attrs: { class: 'tool-title', tabindex: -1 } });
   const summary = h('p', { attrs: { class: 'tool-summary' } });
   const body = h('div', { attrs: { class: 'tool-body' } });
+  // Aide contextuelle : un seul bouton dans l'en-tête commun, pour les 5 outils.
+  const helpButton = h('button', { attrs: { type: 'button', class: 'btn help-button', hidden: true } }, 'Aide sur cet outil');
   const main = h('main', { attrs: { class: 'content', id: 'content' } },
-    h('header', { attrs: { class: 'tool-header' } }, title, summary),
+    h('header', { attrs: { class: 'tool-header' } },
+      h('div', { attrs: { class: 'tool-heading' } }, title, summary),
+      helpButton,
+    ),
     body,
   );
+  let helpTarget: Exclude<ToolId, 'docs'> | null = null;
+  helpButton.addEventListener('click', () => {
+    if (helpTarget) requestToolHelp(helpTarget);
+  });
 
   const sidebar = h('aside', { attrs: { class: 'sidebar' } },
     h('div', { attrs: { class: 'brand' } },
@@ -44,6 +54,7 @@ export function startApp(root: HTMLElement): void {
       h('p', { attrs: { class: 'muted small' } }, 'CSP : connect-src \'none\'. Aucune donnée ne quitte ce navigateur.'),
       h('dl', { attrs: { class: 'keys small' } },
         h('dt', null, h('kbd', null, '1'), '–', h('kbd', null, String(TOOLS.length))), h('dd', null, 'changer d\'outil'),
+        h('dt', null, h('kbd', null, '?')), h('dd', null, 'documentation'),
         h('dt', null, h('kbd', null, '/')), h('dd', null, 'aller au premier champ'),
         h('dt', null, h('kbd', null, 'Échap')), h('dd', null, 'quitter le champ'),
       ),
@@ -66,6 +77,9 @@ export function startApp(root: HTMLElement): void {
     setText(title, tool.title);
     setText(summary, tool.summary);
     document.title = `${tool.navLabel} · ${APP_NAME}`;
+    helpTarget = tool.id === 'docs' ? null : tool.id;
+    helpButton.hidden = helpTarget === null;
+    helpButton.setAttribute('aria-label', `Aide sur l'outil ${tool.navLabel}`);
     for (const [linkId, link] of navLinks) {
       if (linkId === tool.id) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
@@ -87,5 +101,6 @@ export function startApp(root: HTMLElement): void {
     onFocusInput: () => {
       body.querySelector<HTMLElement>('input, textarea, select')?.focus();
     },
+    onHelp: () => navigate('docs'),
   });
 }
