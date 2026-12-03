@@ -4,16 +4,18 @@
  */
 import { BASICS, START } from '../../data/docs';
 import { GLOSSARY } from '../../data/glossary';
+import { GUIDES } from '../../data/guides';
 import type { Block, DocChapter, DocSection, DocumentedTool, GlossaryEntry, Rich, Scenario } from '../../data/model';
 import { SCENARIOS } from '../../data/scenarios';
 import { prepare, score, tokenize, type PreparedDoc } from './search';
 
-export type RubricId = 'start' | 'basics' | 'scenarios' | 'glossary';
+export type RubricId = 'start' | 'basics' | 'guides' | 'scenarios' | 'glossary';
 
 export const RUBRICS: readonly { readonly id: RubricId; readonly label: string }[] = [
   { id: 'start', label: 'Prise en main' },
   { id: 'basics', label: 'Fondamentaux' },
-  { id: 'scenarios', label: 'Modes d\'emploi' },
+  { id: 'guides', label: 'Modes d\'emploi' },
+  { id: 'scenarios', label: 'Exemples' },
   { id: 'glossary', label: 'Glossaire' },
 ];
 
@@ -60,8 +62,11 @@ export function scenarioText(s: Scenario): string {
 /* Index                                                               */
 /* ------------------------------------------------------------------ */
 
+/** Rubriques faites de chapitres et de sections (et non de scénarios ou de termes). */
+export type SectionRubric = 'start' | 'basics' | 'guides';
+
 export type CatalogItem =
-  | { readonly kind: 'section'; readonly rubric: 'start' | 'basics'; readonly chapter: DocChapter; readonly section: DocSection }
+  | { readonly kind: 'section'; readonly rubric: SectionRubric; readonly chapter: DocChapter; readonly section: DocSection }
   | { readonly kind: 'scenario'; readonly rubric: 'scenarios'; readonly scenario: Scenario }
   | { readonly kind: 'glossary'; readonly rubric: 'glossary'; readonly entry: GlossaryEntry };
 
@@ -85,7 +90,7 @@ export function indexLetter(term: string): string {
 
 export function buildCatalog(): CatalogEntry[] {
   const entries: CatalogEntry[] = [];
-  const addSections = (rubric: 'start' | 'basics', chapter: DocChapter) => {
+  const addSections = (rubric: SectionRubric, chapter: DocChapter) => {
     for (const section of chapter.sections) {
       entries.push({
         item: { kind: 'section', rubric, chapter, section },
@@ -99,6 +104,7 @@ export function buildCatalog(): CatalogEntry[] {
   };
   addSections('start', START);
   for (const chapter of BASICS) addSections('basics', chapter);
+  for (const chapter of GUIDES) addSections('guides', chapter);
   for (const scenario of SCENARIOS) {
     entries.push({
       item: { kind: 'scenario', rubric: 'scenarios', scenario },

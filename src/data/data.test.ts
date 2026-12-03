@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BASICS, START } from './docs';
 import { blockSegments, buildDetectors, checkUnit, richSegments, type Segment } from './editorial';
 import { GLOSSARY } from './glossary';
+import { GUIDES } from './guides';
 import { DOCUMENTED_TOOLS, type Block, type Rich } from './model';
 import { SCENARIOS } from './scenarios';
 
@@ -18,7 +19,7 @@ function* inlinesOf(blocks: readonly Block[]): Generator<Rich> {
 
 function allRich(): Rich[] {
   const out: Rich[] = [];
-  for (const chapter of [START, ...BASICS]) for (const s of chapter.sections) out.push(...inlinesOf(s.blocks));
+  for (const chapter of [START, ...BASICS, ...GUIDES]) for (const s of chapter.sections) out.push(...inlinesOf(s.blocks));
   for (const s of SCENARIOS) out.push(...inlinesOf(s.context), ...s.steps, ...inlinesOf(s.interpretation), ...s.pitfalls);
   for (const e of GLOSSARY) out.push(e.definition);
   return out;
@@ -58,7 +59,9 @@ describe('glossaire', () => {
 
 describe('contenu', () => {
   it('a des identifiants de section et de scénario uniques', () => {
-    const ids = [...[START, ...BASICS].flatMap((ch) => ch.sections.map((s) => s.id)), ...SCENARIOS.map((s) => s.id)];
+    const ids = [...[START, ...BASICS, ...GUIDES].flatMap((ch) => ch.sections.map((s) => s.id)), ...SCENARIOS.map((s) => s.id)];
+    const chapterIds = [START, ...BASICS, ...GUIDES].map((ch) => ch.id);
+    expect(new Set(chapterIds).size).toBe(chapterIds.length);
     expect(new Set(ids).size).toBe(ids.length);
   });
 
@@ -69,6 +72,11 @@ describe('contenu', () => {
 
   it('associe un chapitre des fondamentaux à chacun des cinq outils', () => {
     expect(BASICS.map((ch) => ch.tool).sort()).toEqual([...DOCUMENTED_TOOLS].sort());
+  });
+
+  it('fournit un mode d\'emploi par outil, sur le même plan en six sections', () => {
+    expect(GUIDES.map((ch) => ch.tool).sort()).toEqual([...DOCUMENTED_TOOLS].sort());
+    for (const guide of GUIDES) expect(guide.sections, guide.id).toHaveLength(6);
   });
 
   it('propose au moins trois scénarios par outil, dix-huit au total', () => {
@@ -96,8 +104,8 @@ describe('règle éditoriale : premier terme technique expliqué ou renvoyé au 
     expect(checkUnit('t', [...richSegments([{ term: 'port', label: 'port' }]), { text: ' puis le port 22.' }], detectors)).toEqual([]);
   });
 
-  it('est respectée dans la prise en main et les fondamentaux', () => {
-    const violations = [START, ...BASICS].flatMap((ch) => ch.sections.flatMap((s) => checkUnit(`${ch.id}/${s.id}`, blocks(s.blocks), detectors)));
+  it('est respectée dans la prise en main, les fondamentaux et les modes d\'emploi', () => {
+    const violations = [START, ...BASICS, ...GUIDES].flatMap((ch) => ch.sections.flatMap((s) => checkUnit(`${ch.id}/${s.id}`, blocks(s.blocks), detectors)));
     expect(violations).toEqual([]);
   });
 

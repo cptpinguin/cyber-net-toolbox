@@ -29,13 +29,16 @@ Le sixième module est un guide pédagogique complet, consultable hors de tout s
   vérifier soi-même (F12 › Réseau, CSP), ses limites, raccourcis, usage mobile.
 - **Fondamentaux** : un chapitre par outil (réseau et IP, pare-feu et flux,
   authentification et JWT, encodage/hachage/chiffrement, sécurité web et en-têtes).
-- **Modes d'emploi** : 18 scénarios terrain, chacun structuré
+- **Modes d'emploi** : la notice de chaque outil, sur le même plan : à quoi il
+  sert, avant de commencer (y compris les variantes Windows), l'écran champ par
+  champ, lire les résultats, appliquer/vérifier/annuler, comment ça marche.
+- **Exemples** : 18 scénarios terrain, chacun structuré
   Contexte → Étapes → Interprétation → Pièges.
 - **Glossaire** de A à Z (93 termes), avec index alphabétique et renvois croisés.
 
-Une recherche instantanée (insensible aux accents) couvre les quatre rubriques.
-Chaque outil propose un bouton « Aide sur cet outil » qui ouvre le chapitre
-correspondant. Règle éditoriale vérifiée par test : chaque terme technique est
+Une recherche instantanée (insensible aux accents) couvre les cinq rubriques.
+Chaque outil propose un bouton « Aide sur cet outil » qui ouvre son mode
+d'emploi. Règle éditoriale vérifiée par test : chaque terme technique est
 expliqué entre parenthèses ou relié au glossaire dès sa première apparition.
 
 Les exemples utilisent exclusivement des adresses et domaines réservés à la

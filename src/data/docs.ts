@@ -54,6 +54,9 @@ export const START: DocChapter = {
         ),
         p('La garantie technique est la ', t('CSP', 'csp'), ' envoyée par le ', t('serveur', 'client-serveur'), ' avec la page. Elle contient ', c('connect-src \'none\''), ' : le navigateur refuse toute connexion lancée par la page (requêtes en arrière-plan, WebSockets, etc.). Vous pouvez la lire vous-même :'),
         code('Lire la politique de sécurité du site', 'curl -sI https://adresse-du-site.example | grep -i content-security-policy'),
+        code('Même commande sous Windows (PowerShell)', 'curl.exe -sI https://adresse-du-site.example | Select-String -Pattern content-security-policy'),
+        p(c('grep -i'), ' (Linux) et ', c('Select-String'), ' (PowerShell) ne gardent que les lignes qui contiennent le mot cherché, sans tenir compte des majuscules. Sous PowerShell, écrivez ', c('curl.exe'), ' : « curl » seul y désigne une autre commande.'),
+        callout('info', 'Déploiement protégé par une connexion', 'Si le site demande une connexion (par exemple le SSO de Vercel, connexion unique de l\'hébergeur), curl reçoit la page de connexion et non l\'application. Regardez alors l\'onglet Réseau du navigateur connecté, ou servez l\'application localement avec ', c('npm run preview'), ', qui envoie les mêmes en-têtes que la production.'),
         p('Mieux : collez toute la sortie de ', c('curl -sI'), ' dans l\'', go('headers', 'analyseur d\'en-têtes'), ' de cette application. Elle s\'audite elle-même.'),
         callout('info', 'Messages rouges dans la console', 'Sur les déploiements de prévisualisation, l\'hébergeur Vercel injecte une barre d\'outils que la politique de sécurité bloque : ces erreurs dans l\'onglet Console sont attendues et prouvent justement que la politique fonctionne.'),
         p('Deux barrières supplémentaires : ', t('Trusted Types', 'trusted-types'), ' interdit au navigateur d\'interpréter une chaîne de caractères comme du HTML (le langage de description des pages), et un contrôle automatique refuse, avant chaque publication, tout code capable d\'émettre une requête ou d\'injecter du HTML.'),
@@ -68,7 +71,7 @@ export const START: DocChapter = {
         ul(
           ['Il ne vérifie pas la ', t('signature'), ' d\'un ', t('JWT', 'jwt'), ' : il faudrait la clé secrète du ', t('serveur', 'client-serveur'), '. Un ', t('jeton'), ' « décodé » n\'est pas un jeton « valide ».'],
           ['Il ne traite que les ', t('adresses IPv4', 'ipv4'), '. IPv6 (le successeur d\'IPv4, avec des adresses de 128 ', t('bits', 'bit'), ') n\'est pas pris en charge.'],
-          ['Il ne découpe pas automatiquement un réseau en ', t('sous-réseaux', 'sous-reseau'), ' : on calcule un sous-réseau à la fois (voir le scénario « Découper un /24 en quatre /26 »).'],
+          ['Il ne découpe pas automatiquement un réseau en ', t('sous-réseaux', 'sous-reseau'), ' : on calcule un sous-réseau à la fois (voir l\'exemple « Découper un /24 en quatre /26 »).'],
           ['L\'analyseur d\'en-têtes n\'interroge aucun site : il analyse le texte que vous collez, obtenu avec ', c('curl'), ' en ', t('ligne de commande', 'cli'), '.'],
           ['Ce n\'est pas une application hors ligne : il n\'y a pas de service worker (programme qui garde un site en cache pour fonctionner sans réseau). La page chargée fonctionne sans réseau, mais un rechargement a besoin de la connexion.'],
           ['Il n\'applique rien sur vos machines : les commandes de ', t('pare-feu'), ' générées sont à relire, puis à exécuter vous-même avec ', t('sudo'), '.'],
@@ -131,7 +134,8 @@ export const START: DocChapter = {
         ul(
           ['Les mots soulignés en pointillés ouvrent leur définition dans le glossaire, par exemple ', t('pare-feu'), '.'],
           ['Les liens « Ouvrir l\'outil » ramènent à l\'outil concerné, par exemple le ', go('cidr', 'calculateur de sous-réseaux'), '.'],
-          ['Le bouton « Aide sur cet outil », en haut de chaque outil, ouvre directement le chapitre correspondant des fondamentaux.'],
+          ['Le bouton « Aide sur cet outil », en haut de chaque outil, ouvre directement son mode d\'emploi.'],
+          ['Cinq onglets : « Prise en main » (cette page), « Fondamentaux » (les notions, un chapitre par outil), « Modes d\'emploi » (la notice de chaque écran, champ par champ), « Exemples » (cas concrets résolus) et « Glossaire ».'],
           ['La recherche est instantanée, insensible aux accents et à la casse : « reseau » trouve « Réseau ».'],
         ),
         p('Les textes citent des RFC (documents officiels numérotés qui définissent les standards d\'Internet), des fiches de l\'OWASP (fondation qui publie des guides de sécurité des applications web) et des guides de l\'ANSSI (Agence nationale de la sécurité des systèmes d\'information). Aucun lien externe n\'est cliquable : c\'est volontaire, la page ne peut naviguer vers aucun autre site. Recopiez la référence dans votre moteur de recherche.'),
@@ -249,7 +253,7 @@ const RESEAU: DocChapter = {
           'router ospf 1',
           ' network 10.20.0.0 0.0.255.255 area 0',
         ].join('\n')),
-        callout('warning', 'Ne pas confondre', 'Si vous collez un wildcard là où un masque est attendu, le calculateur le détecte (masque « non contigu ») et propose le masque correspondant. Voir le scénario sur les ACL.'),
+        callout('warning', 'Ne pas confondre', 'Si vous collez un wildcard là où un masque est attendu, le calculateur le détecte (masque « non contigu ») et propose le masque correspondant. Voir l\'exemple sur les ACL.'),
       ],
     },
     {
@@ -594,7 +598,7 @@ const ENCODAGE: DocChapter = {
           [[t('Hexadécimal', 'hexadecimal')], '0-9, a-f', [c('48c3a9')], [t('Empreintes', 'hash'), ', octets bruts']],
         ]),
         p('Base64 grossit les données d\'environ 33 % : 3 octets deviennent 4 caractères.'),
-        callout('danger', 'Un encodage n\'est pas une protection', 'Un mot de passe « caché » en Base64 dans un fichier de configuration est un mot de passe en clair. Voir le scénario sur l\'en-tête Authorization: Basic.'),
+        callout('danger', 'Un encodage n\'est pas une protection', 'Un mot de passe « caché » en Base64 dans un fichier de configuration est un mot de passe en clair. Voir l\'exemple sur l\'en-tête Authorization: Basic.'),
       ],
     },
     {
@@ -740,6 +744,7 @@ const WEB: DocChapter = {
           [c('-L'), ' : suit les redirections (l\'analyseur ne garde que la dernière réponse) ;'],
           [c('-D -'), ' : écrit les en-têtes reçus sur la sortie ; ', c('-o /dev/null'), ' : jette le contenu. Cette troisième forme montre les en-têtes d\'une vraie requête GET.'],
         ),
+        callout('warning', 'Sous Windows', 'Dans Windows PowerShell, écrivez ', c('curl.exe'), ' au lieu de ', c('curl'), ', qui y est un alias d\'une autre commande (Invoke-WebRequest) refusant ces options. Remplacez aussi ', c('/dev/null'), ' par ', c('NUL'), '. Le cas du proxy d\'entreprise est détaillé dans l\'onglet « Modes d\'emploi », outil d\'en-têtes.'),
       ],
     },
     {

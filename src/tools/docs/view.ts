@@ -10,6 +10,7 @@ import { routeHref } from '../../app/router';
 import type { Teardown } from '../../app/types';
 import { h, setText, type Child } from '../../lib/dom';
 import { BASICS, START } from '../../data/docs';
+import { GUIDES } from '../../data/guides';
 import { DOCUMENTED_TOOLS, type DocChapter, type DocSection, type DocumentedTool, type GlossaryEntry, type Scenario } from '../../data/model';
 import { SCENARIOS } from '../../data/scenarios';
 import {
@@ -145,44 +146,56 @@ export function mountDocs(container: HTMLElement): Teardown {
     START.sections.map((s, i) => sectionView(s, plain, i === 0, true)),
   ));
 
-  /* --- Panneau 2 : fondamentaux --- */
-  const chapterSections = new Map<DocumentedTool, HTMLDetailsElement[]>();
-  const toc = h('nav', { attrs: { class: 'doc-toc', 'aria-label': 'Chapitres des fondamentaux' } },
-    h('p', { attrs: { class: 'doc-toc-title' } }, 'Table des matières'),
-    h('ol', { attrs: { class: 'doc-toc-list' } }, BASICS.map((chapter) => h('li', null,
-      h('button', {
-        attrs: { type: 'button', class: 'doc-toc-link' },
-        on: { click: () => reveal(document.getElementById(domId('ch', chapter.id))) },
-      }, chapter.title),
-    ))),
-  );
-  panels.set('basics', h('div', null,
-    toc,
-    BASICS.map((chapter) => {
+  /* --- Panneaux 2 et 3 : fondamentaux et modes d'emploi (chapitres par outil) --- */
+  type ChapterRubric = 'basics' | 'guides';
+  const chapterSections: Record<ChapterRubric, Map<DocumentedTool, HTMLDetailsElement[]>> = { basics: new Map(), guides: new Map() };
+  const CHAPTERS: Readonly<Record<ChapterRubric, readonly DocChapter[]>> = { basics: BASICS, guides: GUIDES };
+
+  const chapterPanel = (rubric: ChapterRubric, tocLabel: string): HTMLElement => h('div', null,
+    h('nav', { attrs: { class: 'doc-toc', 'aria-label': tocLabel } },
+      h('p', { attrs: { class: 'doc-toc-title' } }, 'Table des matières'),
+      h('ol', { attrs: { class: 'doc-toc-list' } }, CHAPTERS[rubric].map((chapter) => h('li', null,
+        h('button', {
+          attrs: { type: 'button', class: 'doc-toc-link' },
+          on: { click: () => reveal(document.getElementById(domId('ch', chapter.id))) },
+        }, chapter.title),
+      ))),
+    ),
+    CHAPTERS[rubric].map((chapter) => {
       const sections = chapter.sections.map((s) => sectionView(s, plain, false, true));
-      if (chapter.tool) chapterSections.set(chapter.tool, sections);
       const tool = chapter.tool;
+      if (tool) chapterSections[rubric].set(tool, sections);
+      const other: ChapterRubric = rubric === 'guides' ? 'basics' : 'guides';
       return h('section', { attrs: { class: 'doc-chapter' } },
         chapterHeader(chapter, 'h2'),
         sections,
         tool
           ? h('div', { attrs: { class: 'toolbar toolbar-start' } },
+            h('button', { attrs: { type: 'button', class: 'btn' }, on: { click: () => openChapter(other, tool) } },
+              rubric === 'guides' ? `Approfondir les notions : ${TOOL_NAMES[tool]}` : `Lire le mode d'emploi : ${TOOL_NAMES[tool]}`),
             h('button', { attrs: { type: 'button', class: 'btn' }, on: { click: () => showScenarios(tool) } },
-              `Voir les scénarios : ${TOOL_NAMES[tool]}`),
+              `Voir les exemples : ${TOOL_NAMES[tool]}`),
             toolLink(tool))
           : null,
       );
     }),
+  );
+  panels.set('basics', chapterPanel('basics', 'Chapitres des fondamentaux'));
+  panels.set('guides', h('div', null,
+    h('p', { attrs: { class: 'muted' } },
+      'La notice de chaque outil : à quoi il sert, chaque champ de l\'écran, comment lire les résultats, puis comment les appliquer, vérifier et annuler. '
+      + 'Les exemples concrets sont dans l\'onglet « Exemples ».'),
+    chapterPanel('guides', 'Modes d\'emploi par outil'),
   ));
 
-  /* --- Panneau 3 : scénarios (filtre par outil) --- */
+  /* --- Panneau 4 : exemples (scénarios, filtre par outil) --- */
   const scenarioNodes = SCENARIOS.map((s) => ({ tool: s.tool, node: scenarioView(s, plain, false, true) }));
   const filterButtons = new Map<DocumentedTool | 'all', HTMLButtonElement>();
   const applyFilter = (filter: DocumentedTool | 'all'): void => {
     for (const { tool, node } of scenarioNodes) node.hidden = filter !== 'all' && tool !== filter;
     for (const [key, button] of filterButtons) button.setAttribute('aria-pressed', String(key === filter));
   };
-  const filterBar = h('div', { attrs: { class: 'doc-filters', role: 'group', 'aria-label': 'Filtrer les scénarios par outil' } },
+  const filterBar = h('div', { attrs: { class: 'doc-filters', role: 'group', 'aria-label': 'Filtrer les exemples par outil' } },
     (['all', ...DOCUMENTED_TOOLS] as const).map((key) => {
       const count = key === 'all' ? SCENARIOS.length : SCENARIOS.filter((s) => s.tool === key).length;
       const button = h('button', {
@@ -195,13 +208,13 @@ export function mountDocs(container: HTMLElement): Teardown {
   );
   panels.set('scenarios', h('div', null,
     h('p', { attrs: { class: 'muted' } },
-      'Chaque scénario suit la même structure : contexte, étapes dans l\'outil, interprétation, pièges. '
+      'Des cas concrets résolus de bout en bout. Chaque exemple suit la même structure : contexte, étapes dans l\'outil, interprétation, pièges. Pour la notice de l\'écran lui-même, voir l\'onglet « Modes d\'emploi ». '
       + 'Les adresses et domaines utilisés sont réservés à la documentation (RFC 5737, RFC 2606) : ne les remplacez jamais par des données réelles de votre entreprise dans un support partagé.'),
     filterBar,
     scenarioNodes.map((s) => s.node),
   ));
 
-  /* --- Panneau 4 : glossaire (index A-Z) --- */
+  /* --- Panneau 5 : glossaire (index A-Z) --- */
   const letters = [...new Set(SORTED_GLOSSARY.map((e) => indexLetter(e.term)))];
   panels.set('glossary', h('div', null,
     h('p', { attrs: { class: 'muted' } },
@@ -261,7 +274,7 @@ export function mountDocs(container: HTMLElement): Teardown {
   const results = h('div', { attrs: { class: 'doc-results', id: 'doc-results', hidden: true } });
   const tabbed = h('div', null, tablist, [...panels.values()]);
 
-  const GROUP_ORDER: readonly RubricId[] = ['glossary', 'basics', 'scenarios', 'start'];
+  const GROUP_ORDER: readonly RubricId[] = ['glossary', 'guides', 'basics', 'scenarios', 'start'];
   const renderHit = (item: CatalogItem, ctx: RenderContext): Child => {
     switch (item.kind) {
       case 'section': return sectionView(item.section, ctx, true, false);
@@ -315,6 +328,14 @@ export function mountDocs(container: HTMLElement): Teardown {
     select('glossary');
     reveal(document.getElementById(domId('gl', id)));
   }
+  function openChapter(rubric: ChapterRubric, tool: DocumentedTool): void {
+    leaveSearch();
+    select(rubric);
+    const first = chapterSections[rubric].get(tool)?.[0];
+    if (first) first.open = true;
+    const chapter = CHAPTERS[rubric].find((ch) => ch.tool === tool);
+    if (chapter) reveal(document.getElementById(domId('ch', chapter.id)));
+  }
   function showScenarios(tool: DocumentedTool): void {
     leaveSearch();
     select('scenarios');
@@ -337,14 +358,9 @@ export function mountDocs(container: HTMLElement): Teardown {
   /* --- Aide contextuelle demandée depuis un outil --- */
   const help = takePendingHelp();
   if (help) {
-    select('basics');
-    const sections = chapterSections.get(help);
-    if (sections?.[0]) sections[0].open = true;
-    const chapter = BASICS.find((ch) => ch.tool === help);
+    select('guides');
     // Après le focus du titre par le shell : on attend la prochaine image.
-    frame = window.requestAnimationFrame(() => {
-      if (chapter) reveal(document.getElementById(domId('ch', chapter.id)));
-    });
+    frame = window.requestAnimationFrame(() => openChapter('guides', help));
   } else {
     select('start');
   }
