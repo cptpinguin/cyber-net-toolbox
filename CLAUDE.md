@@ -15,7 +15,10 @@ Stack : Vite 8 + TypeScript 7 (strict) + CSS natif. Aucune dépendance de produc
    Interdits : affectations HTML (`.innerHTML`, `.outerHTML`, `insertAdjacentHTML`),
    `document.write`, `eval`, `new Function`, attributs `on*`, attribut `style`,
    `href` non fragment. Contrôlé par `scripts/check-unsafe-sinks.mjs` (build) et
-   par Trusted Types (navigateur).
+   par Trusted Types (navigateur). Le même scanner refuse les API réseau (invariant 1)
+   et la navigation hors document (`location.href =`, `assign`, `replace`,
+   `window.open`) : la CSP ne bloque pas ce canal d'exfiltration. Seul
+   `location.hash` est autorisé.
 4. **Zéro dépendance de production.** Toute nouvelle devDependency doit être
    justifiée ; `.npmrc` impose `ignore-scripts=true` et `save-exact=true`.
 5. **Opérations IPv4 bit à bit** : toujours terminer par `>>> 0` (entiers non signés).
@@ -76,8 +79,9 @@ Alt+chiffre est réservé au navigateur), `/` focus premier champ, `Échap` quit
 | `npm run dev` | serveur de dev (la CSP ne s'y applique PAS) |
 | `npm test` / `npm run test:watch` | Vitest, environnement node |
 | `npm run typecheck` | `tsc --noEmit` (app + vite.config.ts) |
-| `npm run check:sinks` | détection des sinks DOM dangereux dans `src/` et `index.html` |
-| `npm run build:ci` | typecheck + tests + sinks + build — commande exécutée par Vercel |
+| `npm run check:sinks` | sinks DOM, API réseau et navigation dans `src/` et `index.html` |
+| `npm run check:dist` | même scanner sur le bundle `dist/` (code injecté par Vite ou une dépendance) |
+| `npm run build:ci` | typecheck + tests + sinks + build + scan du bundle — exécuté par Vercel et la CI |
 | `npm run preview` | sert `dist/` AVEC les en-têtes de `vercel.json` (test de la CSP) |
 
 ## Déploiement
@@ -88,6 +92,19 @@ Alt+chiffre est réservé au navigateur), `/` focus premier champ, `Échap` quit
 - `vercel.json` : utiliser `headers` / `rewrites`, jamais la propriété dépréciée `routes`.
 - La barre d'outils Vercel injectée sur les previews est bloquée par la CSP : les
   violations correspondantes dans la console sont attendues.
+
+## Intégration continue
+
+- `.github/workflows/ci.yml` : `npm ci`, `npm audit signatures`, `npm audit`, `npm run build:ci`
+  sur Node 22.12.0 (minimum de `engines`) et 26.x (version Vercel).
+- Actions épinglées par SHA de commit complet + commentaire `# vX.Y.Z` ; vérifier un
+  nouveau SHA avec `git ls-remote https://github.com/<owner>/<action>.git 'refs/tags/vX.Y.Z*'`
+  (pour un tag annoté, épingler la ligne `^{}`). Respecter un délai de carence avant
+  d'adopter une version tout juste publiée.
+- `permissions: {}` au niveau du workflow, `contents: read` pour le job ; jamais
+  `pull_request_target` ni `workflow_run` ; `persist-credentials: false` ; pas de cache.
+- Toute modification du workflow se valide avec `actionlint` et
+  `zizmor --strict-collection --persona=pedantic .` (outils locaux, hors CI).
 
 ## Méthode de travail
 

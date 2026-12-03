@@ -1,7 +1,10 @@
 #!/usr/bin/env node
 /**
- * Contrôle statique anti-XSS : échoue (code 1) si le code source contient un
+ * Contrôle statique anti-XSS et anti-exfiltration : échoue (code 1) si le code
+ * contient un appel réseau, une navigation hors document, ou un
  * "sink" capable d'interpréter une chaîne comme du HTML ou du code.
+ * Exécuté sur src/ (avant build) et sur dist/ (après build : couvre aussi le
+ * code injecté par Vite ou une dépendance).
  *
  * Ce n'est pas un analyseur syntaxique : c'est une barrière volontairement
  * grossière et sans dépendance. La protection d'exécution reste assurée par
@@ -25,6 +28,20 @@ export const SOURCE_RULES = [
   { id: 'string-timer', pattern: /\bset(Timeout|Interval)\s*\(\s*['"`]/, reason: 'exécute une chaîne comme du code' },
   { id: 'srcdoc', pattern: /\.srcdoc\b/, reason: 'injecte un document HTML dans une iframe' },
   { id: 'on-attribute', pattern: /setAttribute\s*\(\s*['"`]on/i, reason: 'gestionnaire d\'événement inline' },
+  // Invariant 1 (aucune requête sortante) : la CSP connect-src 'none' bloque
+  // ces API à l'exécution ; ces règles les refusent dès le build.
+  { id: 'net-fetch', pattern: /\bfetch\s*\(/, reason: 'requête réseau (invariant 1)' },
+  { id: 'net-xhr', pattern: /\bXMLHttpRequest\b/, reason: 'requête réseau (invariant 1)' },
+  { id: 'net-websocket', pattern: /\bWebSocket(Stream)?\b/, reason: 'connexion réseau (invariant 1)' },
+  { id: 'net-beacon', pattern: /\bsendBeacon\b/, reason: 'requête réseau (invariant 1)' },
+  { id: 'net-eventsource', pattern: /\bEventSource\b/, reason: 'connexion réseau (invariant 1)' },
+  { id: 'net-webrtc', pattern: /\bRTC(PeerConnection|DataChannel)\b/, reason: 'canal WebRTC (invariant 1)' },
+  { id: 'net-worker', pattern: /\b(importScripts|new\s+(Shared)?Worker)\s*\(/, reason: 'chargement de script tiers (invariant 1)' },
+  // La CSP ne bloque PAS la navigation de premier niveau (navigate-to n'a
+  // jamais été implémenté) : location.href = "https://x/?donnees" exfiltre.
+  // Seul location.hash (navigation interne au document) est autorisé.
+  { id: 'nav-location', pattern: /\blocation\s*\.\s*(href\s*=(?!=)|assign\s*\(|replace\s*\()|\blocation\s*=(?!=)/, reason: 'navigation hors document : canal d\'exfiltration non couvert par la CSP' },
+  { id: 'nav-window-open', pattern: /\bwindow\s*\.\s*open\s*\(/, reason: 'ouverture de fenêtre : canal d\'exfiltration non couvert par la CSP' },
 ];
 
 /** @type {ReadonlyArray<{ id: string, pattern: RegExp, reason: string }>} */
@@ -48,12 +65,28 @@ export function scanText(text, kind) {
   const lines = text.split(/\r?\n/);
   lines.forEach((content, index) => {
     for (const rule of rules) {
-      if (rule.pattern.test(content)) {
-        findings.push({ line: index + 1, id: rule.id, reason: rule.reason, excerpt: content.trim() });
+      const match = rule.pattern.exec(content);
+      if (match) {
+        findings.push({ line: index + 1, id: rule.id, reason: rule.reason, excerpt: excerptAround(content, match.index) });
       }
     }
   });
   return findings;
+}
+
+const EXCERPT_RADIUS = 60;
+
+/**
+ * Extrait borné autour de la correspondance : une ligne de bundle minifié
+ * fait plusieurs dizaines de Ko et rendrait les logs CI illisibles.
+ * @param {string} content @param {number} at @returns {string}
+ */
+export function excerptAround(content, at) {
+  const trimmed = content.trim();
+  if (trimmed.length <= EXCERPT_RADIUS * 2) return trimmed;
+  const start = Math.max(0, at - EXCERPT_RADIUS);
+  const end = Math.min(content.length, at + EXCERPT_RADIUS);
+  return `${start > 0 ? '…' : ''}${content.slice(start, end).trim()}${end < content.length ? '…' : ''}`;
 }
 
 /** @param {string} path @returns {string[]} */
@@ -81,10 +114,10 @@ function main(targets) {
     }
   }
   if (total > 0) {
-    console.error(`\n${total} sink(s) dangereux détecté(s). Utiliser h()/textContent (src/lib/dom.ts).`);
+    console.error(`\n${total} motif(s) interdit(s) détecté(s). DOM : h()/setText() (src/lib/dom.ts) ; réseau : aucun (CLAUDE.md, invariant 1).`);
     return 1;
   }
-  console.log('check:sinks OK : aucun sink DOM dangereux détecté.');
+  console.log(`OK : aucun sink DOM ni canal réseau sortant détecté (${targets.join(', ')}).`);
   return 0;
 }
 

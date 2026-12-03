@@ -15,7 +15,8 @@
     "test:watch": "vitest",
     "check:sinks": "node scripts/check-unsafe-sinks.mjs src index.html",
     "build": "vite build",
-    "build:ci": "npm run typecheck && npm test && npm run check:sinks && npm run build",
+    "check:dist": "node scripts/check-unsafe-sinks.mjs dist",
+    "build:ci": "npm run typecheck && npm test && npm run check:sinks && npm run build && npm run check:dist",
     "preview": "vite preview"
   },
   "devDependencies": {
