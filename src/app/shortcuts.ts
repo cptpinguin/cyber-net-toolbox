@@ -7,11 +7,14 @@
  *  - détection par `event.code` (touche physique) et non `event.key` : sur
  *    un clavier AZERTY, la touche "1" produit "&" sans Maj ;
  *  - "/" (via `event.key`, quelle que soit la disposition) place le focus
- *    sur le premier champ de l'outil ; Échap quitte le champ.
+ *    sur le premier champ de l'outil ; Échap quitte le champ ;
+ *  - "?" (via `event.key` : Maj+, en AZERTY, Maj+/ en QWERTY) ouvre la
+ *    documentation. Maj n'est donc pas un modificateur bloquant.
  */
 export type ShortcutAction =
   | { readonly kind: 'tool'; readonly index: number }
   | { readonly kind: 'focus-input' }
+  | { readonly kind: 'help' }
   | { readonly kind: 'blur' };
 
 export interface KeyInfo {
@@ -37,6 +40,7 @@ export function resolveShortcut(k: KeyInfo, toolCount: number): ShortcutAction |
     const index = Number(digit) - 1;
     return index < toolCount ? { kind: 'tool', index } : null;
   }
+  if (k.key === '?') return { kind: 'help' };
   if (k.key === '/') return { kind: 'focus-input' };
   return null;
 }
@@ -53,6 +57,7 @@ export interface ShortcutHandlers {
   readonly toolCount: number;
   readonly onTool: (index: number) => void;
   readonly onFocusInput: () => void;
+  readonly onHelp: () => void;
 }
 
 export function installShortcuts(handlers: ShortcutHandlers): () => void {
@@ -77,6 +82,9 @@ export function installShortcuts(handlers: ShortcutHandlers): () => void {
         break;
       case 'focus-input':
         handlers.onFocusInput();
+        break;
+      case 'help':
+        handlers.onHelp();
         break;
       case 'blur':
         if (event.target instanceof HTMLElement) event.target.blur();

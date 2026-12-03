@@ -38,10 +38,10 @@ Stack : Vite 8 + TypeScript 7 (strict) + CSS natif. Aucune dépendance de produc
 src/
   main.ts                 amorçage (CSS + startApp)
   app/types.ts            ToolId, ToolDefinition
-  app/registry.ts         déclaration ordonnée des 5 outils (ordre = touches 1..5)
+  app/registry.ts         déclaration ordonnée des 6 outils (ordre = touches 1..6)
   app/router.ts           routage par fragment, normalisation via replaceState
   app/shortcuts.ts        raccourcis (logique pure resolveShortcut + installation)
-  app/shell.ts            mise en page, cycle de vie mount/teardown des outils
+  app/shell.ts            mise en page, cycle de vie mount/teardown, bouton « Aide sur cet outil »
   lib/dom.ts              fabrique DOM sûre (listes fermées balises/attributs)
   lib/clipboard.ts        navigator.clipboard.writeText
   lib/components.ts       composants réutilisables (copyButton, field, codeBlock...)
@@ -61,15 +61,41 @@ src/
                           empreinte de fichier (File API, 512 Mio max)
   tools/headers/          generator.ts (Vercel + Nginx) et analyzer.ts (sortie curl -sI) ;
                           les deux sont croisés en test (générateur et vercel.json sans alerte)
+  tools/docs/             documentation : search.ts (recherche pure), catalog.ts (index),
+                          render.ts (Block/Inline -> h()), navigation.ts (aide contextuelle
+                          en mémoire, l'URL reste #/docs), view.ts (onglets, accordéons)
+  data/                   contenu pédagogique typé : model.ts, build.ts (constructeurs),
+                          docs.ts (prise en main + fondamentaux), scenarios.ts, glossary.ts,
+                          editorial.ts (vérificateur de la règle éditoriale)
 tests/                    tests transverses (politique d'en-têtes)
 scripts/                  outillage de build (.mjs, hors tsconfig)
 ```
 
 Ajouter un outil : créer `src/tools/<id>/`, ajouter `ToolId`, puis l'entrée dans
-`registry.ts` (le shell gère titre, résumé, navigation et focus).
+`registry.ts` avant `docs` (qui reste en dernier ; le shell gère titre, résumé,
+navigation et focus). Ajouter aussi son libellé dans `TOOL_NAMES` (catalog.ts, vérifié
+par test), son chapitre dans `BASICS` et au moins 3 scénarios.
 
-Raccourcis : `1`–`5` hors champ (détection par `event.code`, compatible AZERTY ;
-Alt+chiffre est réservé au navigateur), `/` focus premier champ, `Échap` quitte.
+Raccourcis : `1`–`6` hors champ (détection par `event.code`, compatible AZERTY ;
+Alt+chiffre est réservé au navigateur), `?` ouvre la documentation (`event.key`),
+`/` focus premier champ, `Échap` quitte.
+
+## Documentation intégrée (`src/data/`)
+
+- Contenu en données typées (`Block`, `Inline`), jamais en HTML ni en Markdown ; rendu
+  uniquement par `render.ts` via `h()`. Aucun lien externe (`isSafeHref` n'admet que
+  les fragments) : citer les références (RFC, OWASP, ANSSI) en texte.
+- Règle éditoriale testée (`data.test.ts`) : dans une section ou un scénario, la
+  première occurrence d'un terme du glossaire (terme ou alias) est un renvoi `t()`
+  ou est suivie d'une parenthèse explicative. Un terme hors glossaire s'explique
+  entre parenthèses. Un nouvel alias trop courant en français produit des faux
+  positifs : préférer `detect: false`.
+- Pas de dérive : importer les valeurs du code (`UFW_BASELINE`, limites, CSP de
+  `vercel.json`) plutôt que les recopier ; reprendre les libellés exacts des outils.
+- Exemples : adresses RFC 5737 et domaines RFC 2606 uniquement.
+- Le texte est scanné comme du code : ne pas écrire un nom d'API réseau suivi d'une
+  parenthèse, ni un accès HTML interdit, même dans un commentaire.
+- Import statique assumé (pas de chargement différé) : disponibilité immédiate.
 
 ## Commandes
 

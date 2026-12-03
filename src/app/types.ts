@@ -1,4 +1,4 @@
-export type ToolId = 'cidr' | 'jwt' | 'firewall' | 'encoding' | 'headers';
+export type ToolId = 'cidr' | 'jwt' | 'firewall' | 'encoding' | 'headers' | 'docs';
 
 /** Fonction de nettoyage optionnelle appelée quand on quitte l'outil. */
 export type Teardown = () => void;
