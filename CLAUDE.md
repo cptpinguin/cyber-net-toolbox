@@ -103,7 +103,10 @@ Alt+chiffre est réservé au navigateur), `/` focus premier champ, `Échap` quit
   d'adopter une version tout juste publiée.
 - `permissions: {}` au niveau du workflow, `contents: read` pour le job ; jamais
   `pull_request_target` ni `workflow_run` ; `persist-credentials: false` ; pas de cache.
-- Toute modification du workflow se valide avec `actionlint` et
+- `.github/dependabot.yml` : github-actions et npm, hebdomadaire, délai de carence de
+  7 jours (`cooldown.default-days`), mineures/correctifs groupés, majeures isolées.
+  Ne pas fusionner une PR Dependabot d'action sans vérifier le SHA proposé.
+- Toute modification du workflow ou de Dependabot se valide avec `actionlint` et
   `zizmor --strict-collection --persona=pedantic .` (outils locaux, hors CI).
 
 ## Méthode de travail
