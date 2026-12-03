@@ -42,7 +42,7 @@ function demoToken(): string {
 
 function datesTable(result: JwtInspection, now: number): HTMLElement | null {
   if (result.timeClaims.length === 0) return null;
-  // Conteneur défilant : sur mobile, la table défile seule au lieu d'élargir la page.
+  // Conteneur défilant : une table plus large que le panneau (mode scindé) défile seule.
   return h('div', { attrs: { class: 'table-scroll', role: 'region', 'aria-label': 'Dates du jeton', tabindex: 0 } }, h('table', { attrs: { class: 'result-table' } },
     h('thead', null, h('tr', null,
       h('th', { attrs: { scope: 'col' } }, 'Claim'),

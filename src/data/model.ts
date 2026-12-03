@@ -17,7 +17,10 @@ import type { Severity } from '../lib/findings';
 /** Outils décrits par la documentation (tous sauf la documentation elle-même). */
 export type DocumentedTool = Exclude<ToolId, 'docs'>;
 
-export const DOCUMENTED_TOOLS: readonly DocumentedTool[] = ['cidr', 'jwt', 'firewall', 'encoding', 'headers'];
+/** Ordre du registre (donc des catégories de la barre latérale). */
+export const DOCUMENTED_TOOLS: readonly DocumentedTool[] = [
+  'cidr', 'firewall', 'headers', 'chmod', 'lvm', 'regex', 'diff', 'jwt', 'encoding', 'ssh', 'secrets',
+];
 
 /** Fragment de texte enrichi. */
 export type Inline =

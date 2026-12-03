@@ -22,10 +22,16 @@ export const RUBRICS: readonly { readonly id: RubricId; readonly label: string }
 /** Libellés courts des outils (vérifiés contre registry.ts par test, sans import circulaire). */
 export const TOOL_NAMES: Readonly<Record<DocumentedTool, string>> = {
   cidr: 'Sous-réseaux CIDR',
-  jwt: 'Inspecteur JWT',
   firewall: 'Pare-feu ufw / nftables',
-  encoding: 'Encodage / Hachage',
   headers: 'En-têtes HTTP',
+  chmod: 'Permissions chmod',
+  lvm: 'Stockage LVM',
+  regex: 'Regex / Logs',
+  diff: 'Comparateur diff',
+  jwt: 'Inspecteur JWT',
+  encoding: 'Encodage / Hachage',
+  ssh: 'SSH / sshd',
+  secrets: 'Secrets / Entropie',
 };
 
 /* ------------------------------------------------------------------ */

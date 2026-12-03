@@ -1,6 +1,7 @@
 # CLAUDE.md — cyber-net-toolbox
 
-Boîte à outils web cybersécurité & réseau, 100 % côté client, déployée sur Vercel.
+Boîte à outils web cybersécurité, réseau et administration Linux, 100 % côté client,
+déployée sur Vercel. Cible : poste de travail uniquement (aucune contrainte mobile).
 Stack : Vite 8 + TypeScript 7 (strict) + CSS natif. Aucune dépendance de production.
 
 ## Invariants de sécurité (non négociables)
@@ -31,17 +32,28 @@ Stack : Vite 8 + TypeScript 7 (strict) + CSS natif. Aucune dépendance de produc
    sortie Nginx avec `nginx -t` (origines CSP filtrées par regex stricte).
 8. Pas de `data:` URI ni de style inline : `vite.config.ts` fixe
    `assetsInlineLimit: 0` et désactive le polyfill modulepreload (qui utilise fetch).
+   Une valeur dynamique (largeur du split) passe par un attribut `data-*` et des
+   règles CSS statiques (`[data-ratio="N"]`, 25 à 75, testées par `layout.test.ts`).
+9. **Commandes générées** (chmod, LVM, sshd) : chemins, noms et comptes validés par
+   liste blanche, refus explicite sinon ; contrôles en lecture seule et sauvegarde
+   (`.bak`) proposés avant toute écriture. La validation de `sshd_config` se fait
+   avec `sshd -t` sur une machine équipée d'OpenSSH.
 
 ## Architecture
 
 ```
 src/
   main.ts                 amorçage (CSS + startApp)
-  app/types.ts            ToolId, ToolDefinition
-  app/registry.ts         déclaration ordonnée des 6 outils (ordre = touches 1..6)
+  app/types.ts            ToolId, ToolCategory, ToolDefinition (abbr, category)
+  app/registry.ts         CATEGORIES (4) et 12 outils ordonnés (ordre = touches 1..0, -, =),
+                          catégories contiguës, docs en dernier
   app/router.ts           routage par fragment, normalisation via replaceState
   app/shortcuts.ts        raccourcis (logique pure resolveShortcut + installation)
-  app/shell.ts            mise en page, cycle de vie mount/teardown, bouton « Aide sur cet outil »
+  app/layout.ts           logique pure de l'espace de travail : split (2 panneaux, jamais
+                          le même outil deux fois), ratio 25-75, échange, placement de
+                          l'aide, persistance sessionStorage (safeRead/safeWrite)
+  app/shell.ts            barre latérale repliable, barre supérieure, deux panneaux,
+                          séparateur redimensionnable, mount/teardown, « Aide sur cet outil »
   lib/dom.ts              fabrique DOM sûre (listes fermées balises/attributs)
   lib/clipboard.ts        navigator.clipboard.writeText
   lib/components.ts       composants réutilisables (copyButton, field, codeBlock...)
@@ -61,26 +73,50 @@ src/
                           empreinte de fichier (File API, 512 Mio max)
   tools/headers/          generator.ts (Vercel + Nginx) et analyzer.ts (sortie curl -sI) ;
                           les deux sont croisés en test (générateur et vercel.json sans alerte)
+  tools/chmod/            octal <-> symbolique, bits spéciaux, analyse, umask, commandes
+  tools/lvm/              plans create/extend/reduce (étapes, critiques, contrôles), XFS
+                          jamais réduit, fstab par UUID
+  tools/regex/            compile, heuristique ReDoS (bloquante), exécution bornée
+                          (MAX_TEXT_LENGTH, TIME_BUDGET_MS), traduction grep -E/-P,
+                          library.ts (motifs et journaux d'exemple)
+  tools/diff/             LCS (bornes MAX_LINES/MAX_CELLS), format unifié compatible patch
+  tools/ssh/              ssh-keygen/ssh-copy-id (Linux + PowerShell), drop-in sshd
+                          (00-hardening.conf par défaut), analyse du risque de verrouillage
+  tools/secrets/          mots de passe, phrases de passe (wordlist.ts, 1296 mots), clés,
+                          UUID v4/inspection v1-v8 (RFC 9562), entropie et seuils ANSSI ;
+                          aléa injectable (RandomSource) pour les tests
   tools/docs/             documentation : search.ts (recherche pure), catalog.ts (index),
                           render.ts (Block/Inline -> h()), navigation.ts (aide contextuelle
                           en mémoire, l'URL reste #/docs), view.ts (onglets, accordéons)
   data/                   contenu pédagogique typé : model.ts, build.ts (constructeurs),
-                          docs.ts (prise en main + fondamentaux), guides.ts (modes d'emploi,
-                          6 sections par outil), scenarios.ts (exemples), glossary.ts,
+                          docs.ts (prise en main + fondamentaux), basics-admin.ts (chapitres
+                          chmod, LVM, regex, diff, SSH, secrets), guides.ts + guides-admin.ts
+                          (modes d'emploi, 6 sections par outil), scenarios.ts +
+                          scenarios-admin.ts (exemples), glossary.ts,
                           editorial.ts (vérificateur de la règle éditoriale)
 tests/                    tests transverses (politique d'en-têtes)
 scripts/                  outillage de build (.mjs, hors tsconfig)
 ```
 
 Ajouter un outil : créer `src/tools/<id>/`, ajouter `ToolId`, puis l'entrée dans
-`registry.ts` avant `docs` (qui reste en dernier ; le shell gère titre, résumé,
-navigation et focus). Ajouter aussi son libellé dans `TOOL_NAMES` (catalog.ts, vérifié
-par test), son chapitre dans `BASICS`, son mode d'emploi dans `GUIDES` (même plan en
-6 sections, libellés identiques à ceux de sa vue) et au moins 3 exemples.
+`registry.ts` dans le bloc de sa catégorie (catégories contiguës, abréviation unique
+de deux majuscules), avant `docs` qui reste en dernier ; le shell gère titre, résumé,
+navigation et focus. Ajouter aussi son libellé dans `TOOL_NAMES` (catalog.ts, vérifié
+par test), son identifiant dans `DOCUMENTED_TOOLS` (model.ts), son chapitre dans
+`BASICS`, son mode d'emploi dans `GUIDES` (même plan en 6 sections, libellés
+identiques à ceux de sa vue) et au moins 3 exemples. La rangée du haut limite le
+nombre d'outils à 12 (`TOP_ROW_CODES`, vérifié par test).
 
-Raccourcis : `1`–`6` hors champ (détection par `event.code`, compatible AZERTY ;
-Alt+chiffre est réservé au navigateur), `?` ouvre la documentation (`event.key`),
-`/` focus premier champ, `Échap` quitte.
+Raccourcis (hors champ de saisie) : `1`–`9`, `0`, `-`, `=` sélectionnent l'outil du
+panneau gauche (détection par `event.code`, compatible AZERTY, pavé numérique
+accepté ; Alt+chiffre est réservé au navigateur), `b` replie la barre latérale, `s`
+bascule le mode Split, `?` ouvre la documentation (`event.key`, prioritaire sur
+`Minus`), `/` focus premier champ, `Échap` quitte. Ctrl/Meta/Alt : ignorés.
+
+Espace de travail : le fragment `#/<id>` suit le panneau gauche ; en mode Split,
+« Aide sur cet outil » ouvre la documentation dans l'autre panneau
+(`placeHelp`), sinon dans le panneau courant. Les vues qui posent des minuteries
+ou des écouteurs globaux renvoient une fonction de nettoyage (teardown).
 
 ## Documentation intégrée (`src/data/`)
 
@@ -99,7 +135,12 @@ Alt+chiffre est réservé au navigateur), `?` ouvre la documentation (`event.key
   parenthèse, ni un accès HTML interdit, même dans un commentaire.
 - Cinq onglets : Prise en main, Fondamentaux (notions), Modes d'emploi (notice de
   l'écran, cible du bouton « Aide sur cet outil »), Exemples (scénarios), Glossaire.
-  Toute modification d'un libellé dans une vue d'outil se reporte dans `guides.ts`.
+  Toute modification d'un libellé dans une vue d'outil se reporte dans `guides.ts`
+  (ou `guides-admin.ts`).
+- Au moins 3 scénarios par outil (36 au total, vérifié par test), plan
+  Contexte → Étapes → Interprétation → Pièges. Sources citées en texte : pages de
+  manuel, RFC (4122/9562 pour les UUID), ANSSI, OWASP.
+- Aucune consigne propre au mobile (test : pas de section `mobile` dans START).
 - Les commandes données couvrent Linux et, quand elle diffère, la variante Windows
   (`curl.exe` sous PowerShell, `Get-FileHash`, `NUL` au lieu de `/dev/null`).
 - Import statique assumé (pas de chargement différé) : disponibilité immédiate.

@@ -8,6 +8,7 @@
 import { UFW_MAX_PORT_SLOTS } from '../tools/firewall/firewall';
 import { c, callout, code, go, p, t, table, ul } from './build';
 import type { Scenario } from './model';
+import { ADMIN_SCENARIOS } from './scenarios-admin';
 
 /* ================================================================== */
 /* Sous-réseaux CIDR                                                   */
@@ -479,5 +480,5 @@ const HEADERS: readonly Scenario[] = [
   },
 ];
 
-export const SCENARIOS: readonly Scenario[] = [...CIDR, ...FIREWALL, ...JWT, ...ENCODING, ...HEADERS];
+export const SCENARIOS: readonly Scenario[] = [...CIDR, ...FIREWALL, ...JWT, ...ENCODING, ...HEADERS, ...ADMIN_SCENARIOS];
 

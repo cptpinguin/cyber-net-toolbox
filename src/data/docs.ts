@@ -7,7 +7,9 @@
  * (nom d'API réseau suivi d'une parenthèse, affectation de HTML brut, etc.).
  */
 import vercelConfig from '../../vercel.json' with { type: 'json' };
+import { TOP_ROW_LABELS } from '../app/shortcuts';
 import { UFW_BASELINE } from '../tools/firewall/firewall';
+import { DIFF, LVM, PERMISSIONS, REGEX, SECRETS, SSH } from './basics-admin';
 import { b, c, callout, code, go, k, ol, p, t, table, ul } from './build';
 import type { DocChapter } from './model';
 
@@ -74,7 +76,8 @@ export const START: DocChapter = {
           ['Il ne découpe pas automatiquement un réseau en ', t('sous-réseaux', 'sous-reseau'), ' : on calcule un sous-réseau à la fois (voir l\'exemple « Découper un /24 en quatre /26 »).'],
           ['L\'analyseur d\'en-têtes n\'interroge aucun site : il analyse le texte que vous collez, obtenu avec ', c('curl'), ' en ', t('ligne de commande', 'cli'), '.'],
           ['Ce n\'est pas une application hors ligne : il n\'y a pas de service worker (programme qui garde un site en cache pour fonctionner sans réseau). La page chargée fonctionne sans réseau, mais un rechargement a besoin de la connexion.'],
-          ['Il n\'applique rien sur vos machines : les commandes de ', t('pare-feu'), ' générées sont à relire, puis à exécuter vous-même avec ', t('sudo'), '.'],
+          ['Il n\'applique rien sur vos machines : les commandes générées (', t('pare-feu'), ', ', t('chmod'), ', ', t('LVM', 'lvm'), ', configuration ', t('SSH', 'ssh'), ') sont à relire, puis à exécuter vous-même avec ', t('sudo'), '.'],
+          ['Il ne remplace pas un coffre-fort de mots de passe : un secret généré n\'est conservé nulle part, il disparaît au rechargement de la page.'],
         ),
       ],
     },
@@ -96,33 +99,42 @@ export const START: DocChapter = {
     {
       id: 'raccourcis',
       title: 'Raccourcis clavier',
-      summary: 'Naviguer entre les outils sans souris, y compris sur un clavier AZERTY.',
+      summary: 'Naviguer entre les douze modules sans souris, y compris sur un clavier AZERTY.',
       keywords: ['clavier', 'raccourci', 'azerty', 'touche'],
       blocks: [
         table('Raccourcis disponibles', ['Touche', 'Action', 'Remarque'], [
-          [[k('1'), ' à ', k('5')], 'Ouvrir l\'outil correspondant (ordre de la barre latérale)', 'Touche physique : fonctionne en AZERTY sans Maj'],
-          [[k('6')], 'Ouvrir cette documentation', 'Sixième entrée de la navigation'],
+          [[k(TOP_ROW_LABELS[0]!), ' à ', k(TOP_ROW_LABELS[9]!), ', puis ', k(TOP_ROW_LABELS[10]!), ' et ', k(TOP_ROW_LABELS[11]!)], 'Ouvrir le module correspondant, dans l\'ordre de la barre latérale', 'Les douze touches de la rangée du haut ; la touche est affichée à droite de chaque nom'],
+          [[k(TOP_ROW_LABELS[11]!)], 'Ouvrir cette documentation', 'Dernière entrée de la navigation'],
           [[k('?')], 'Ouvrir cette documentation', 'Maj + virgule en AZERTY, Maj + barre oblique en QWERTY'],
-          [[k('/')], 'Placer le curseur dans le premier champ de l\'outil (ici, la recherche)', 'Maj + deux-points en AZERTY'],
+          [[k('/')], 'Placer le curseur dans le premier champ de l\'outil actif (ici, la recherche)', 'Maj + deux-points en AZERTY'],
+          [[k('b')], 'Replier ou déplier la barre latérale', 'Plus de place pour les résultats'],
+          [[k('s')], ['Activer ou quitter l\'', t('écran scindé', 'split-view')], 'Deux outils côte à côte'],
           [[k('Échap')], 'Quitter le champ en cours', 'Les raccourcis redeviennent actifs'],
         ]),
-        p('Les raccourcis sont ignorés pendant la saisie : taper « 6 » dans un champ de ', t('port'), ' ne change pas d\'outil. Ils n\'utilisent ni Ctrl ni Alt, car Alt + chiffre change d\'onglet dans Firefox et Chromium sous Linux.'),
-        p('Pourquoi « touche physique » ? Sur un clavier AZERTY, la touche « 1 » produit « & » sans Maj. L\'application lit donc l\'identifiant de la touche (', c('event.code'), ') plutôt que le caractère produit.'),
+        p('Les raccourcis sont ignorés pendant la saisie : taper « 6 » dans un champ de ', t('port'), ' ne change pas d\'outil. Ils n\'utilisent ni Ctrl ni Alt, car Alt + chiffre change d\'onglet dans Firefox et Chromium sous Linux, et Ctrl + S enregistre la page.'),
+        p('Pourquoi « touche physique » ? Sur un clavier AZERTY, la touche « 1 » produit « & » sans Maj. L\'application lit donc l\'identifiant de la touche (', c('event.code'), ') plutôt que le caractère produit. Les deux touches situées à droite du 0 portent « ) » et « = » en AZERTY, « - » et « = » en QWERTY : elles ouvrent les onzième et douzième modules. Le pavé numérique fonctionne aussi pour les dix premiers.'),
       ],
     },
     {
-      id: 'mobile',
-      title: 'Utilisation sur téléphone et tablette',
-      summary: 'Ajouter un raccourci à l\'écran d\'accueil, et ce que ce raccourci fait réellement.',
-      keywords: ['mobile', 'iphone', 'android', 'écran d\'accueil', 'safari'],
+      id: 'espace-de-travail',
+      title: 'Espace de travail : barre latérale et écran scindé',
+      summary: 'Replier la navigation, afficher deux outils côte à côte et lire l\'aide à côté de l\'outil.',
+      keywords: ['split', 'split view', 'deux panneaux', 'barre latérale', 'replier', 'côte à côte', 'redimensionner', 'séparateur'],
       blocks: [
-        p('L\'interface s\'adapte aux écrans étroits : la navigation passe en haut de page et les tableaux larges défilent horizontalement.'),
-        ol(
-          [b('iPhone et iPad (Safari)'), ' : bouton Partager, puis « Sur l\'écran d\'accueil ».'],
-          [b('Android (Chrome)'), ' : menu à trois points, puis « Ajouter à l\'écran d\'accueil » (ou « Installer » selon la version).'],
+        p('L\'interface est conçue pour un poste de travail à grand écran, ouvert à côté d\'un ', t('terminal', 'cli'), ' : on prépare une commande ici, on la colle là-bas.'),
+        ul(
+          [b('Barre latérale'), ' : les douze modules y sont rangés en quatre catégories (Réseau, Système & Linux, Sécurité & Crypto, Documentation). Le bouton « « » en haut, ou la touche ', k('b'), ', la replie : il ne reste que les abréviations (', c('IP'), ', ', c('FW'), ', ', c('CH'), '…), et le nom complet apparaît en infobulle au survol.'],
+          [t('Écran scindé', 'split-view'), ' : deux outils côte à côte, par exemple le calculateur de ', t('sous-réseaux', 'sous-reseau'), ' à gauche et le générateur de règles à droite, ou un outil et son mode d\'emploi.'],
         ),
-        callout('info', 'Ce que fait réellement ce raccourci', 'Il crée une icône qui ouvre le site dans le navigateur, comme un favori. L\'application ne fournit ni manifeste web (fichier qui décrit une application installable) ni service worker : pas de vrai mode plein écran, et pas de démarrage sans réseau. Vos données ne sont pas plus exposées pour autant : le traitement reste local.'),
-        p('Astuce : passez l\'écran en mode paysage pour lire la représentation ', t('binaire'), ' du calculateur de ', t('sous-réseaux', 'sous-reseau'), '.'),
+        ol(
+          ['Cliquez sur « Mode Split (2 panneaux) » dans la barre du haut, ou appuyez sur ', k('s'), '. L\'outil courant reste à gauche ; la documentation s\'ouvre à droite.'],
+          ['Choisissez l\'outil de chaque panneau dans son menu déroulant. Choisir dans un panneau l\'outil déjà affiché dans l\'autre ÉCHANGE les deux panneaux : un outil n\'est jamais ouvert deux fois.'],
+          ['« Inverser gauche / droite » (⇄) échange les panneaux sans perdre ce que vous avez saisi.'],
+          ['Faites glisser le séparateur central pour répartir la largeur, de 25 à 75 %. Un double-clic ou le bouton « 50 / 50 » rétablit des parts égales. Au clavier : touche Tab jusqu\'au séparateur, puis flèches gauche et droite, Origine et Fin.'],
+          ['Le bouton « × » d\'un panneau le ferme : l\'autre outil reste seul à l\'écran.'],
+        ),
+        callout('info', 'Aide synchronisée', 'En mode Split, le bouton « Aide sur cet outil » ouvre le mode d\'emploi dans l\'AUTRE panneau : vous lisez la notice à côté de l\'écran qu\'elle décrit, sans rien perdre de votre saisie.'),
+        p('L\'adresse de la page (', c('#/cidr'), ') suit toujours le panneau de gauche. La disposition (barre repliée, écran scindé, largeur) est mémorisée pour l\'onglet en cours dans le sessionStorage (stockage du navigateur effacé à la fermeture de l\'onglet) : il ne contient que des noms d\'outils, jamais vos saisies.'),
       ],
     },
     {
@@ -134,7 +146,7 @@ export const START: DocChapter = {
         ul(
           ['Les mots soulignés en pointillés ouvrent leur définition dans le glossaire, par exemple ', t('pare-feu'), '.'],
           ['Les liens « Ouvrir l\'outil » ramènent à l\'outil concerné, par exemple le ', go('cidr', 'calculateur de sous-réseaux'), '.'],
-          ['Le bouton « Aide sur cet outil », en haut de chaque outil, ouvre directement son mode d\'emploi.'],
+          ['Le bouton « Aide sur cet outil », en haut de chaque outil, ouvre directement son mode d\'emploi ; en ', t('écran scindé', 'split-view'), ', il l\'ouvre dans l\'autre panneau.'],
           ['Cinq onglets : « Prise en main » (cette page), « Fondamentaux » (les notions, un chapitre par outil), « Modes d\'emploi » (la notice de chaque écran, champ par champ), « Exemples » (cas concrets résolus) et « Glossaire ».'],
           ['La recherche est instantanée, insensible aux accents et à la casse : « reseau » trouve « Réseau ».'],
         ),
@@ -845,4 +857,5 @@ const WEB: DocChapter = {
   ],
 };
 
-export const BASICS: readonly DocChapter[] = [RESEAU, PAREFEU, JWT, ENCODAGE, WEB];
+/** Ordre des catégories de la barre latérale : Réseau, Système & Linux, Sécurité & Crypto. */
+export const BASICS: readonly DocChapter[] = [RESEAU, PAREFEU, WEB, PERMISSIONS, LVM, REGEX, DIFF, JWT, ENCODAGE, SSH, SECRETS];

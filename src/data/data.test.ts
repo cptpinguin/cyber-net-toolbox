@@ -36,6 +36,8 @@ describe('glossaire', () => {
       'ipv4', 'json', 'jwt', 'masque', 'nftables', 'octet', 'payload', 'port', 'protocole', 'rfc-1918', 'sha-256',
       'ssh', 'tcp', 'timestamp', 'udp', 'ufw', 'wildcard', 'xss',
       'acl', 'dom', 'reverse-proxy', 'socket', 'stateless', 'vpn', 'vps',
+      'chmod', 'umask', 'suid', 'sgid', 'sticky-bit', 'lvm', 'pv', 'vg', 'lv', 'ext4', 'xfs', 'regex', 'diff',
+      'ed25519', 'entropie', 'uuid', 'split-view',
     ];
     expect(required.filter((id) => !glossaryIds.has(id))).toEqual([]);
   });
@@ -70,7 +72,7 @@ describe('contenu', () => {
     expect(missing).toEqual([]);
   });
 
-  it('associe un chapitre des fondamentaux à chacun des cinq outils', () => {
+  it('associe un chapitre des fondamentaux à chacun des onze outils documentés', () => {
     expect(BASICS.map((ch) => ch.tool).sort()).toEqual([...DOCUMENTED_TOOLS].sort());
   });
 
@@ -79,9 +81,14 @@ describe('contenu', () => {
     for (const guide of GUIDES) expect(guide.sections, guide.id).toHaveLength(6);
   });
 
-  it('propose au moins trois scénarios par outil, dix-huit au total', () => {
+  it('propose au moins trois scénarios par outil, trente-six au total', () => {
     for (const tool of DOCUMENTED_TOOLS) expect(SCENARIOS.filter((s) => s.tool === tool).length, tool).toBeGreaterThanOrEqual(3);
-    expect(SCENARIOS).toHaveLength(18);
+    expect(SCENARIOS).toHaveLength(36);
+  });
+
+  it('ne contient plus de consigne propre au mobile (application 100 % poste de travail)', () => {
+    expect(START.sections.map((s) => s.id)).not.toContain('mobile');
+    expect(START.sections.map((s) => s.id)).toContain('espace-de-travail');
   });
 
   it('structure chaque scénario en contexte, étapes, interprétation et pièges', () => {
