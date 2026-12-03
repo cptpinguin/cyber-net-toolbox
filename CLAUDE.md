@@ -24,7 +24,8 @@ Stack : Vite 8 + TypeScript 7 (strict) + CSS natif. Aucune dépendance de produc
 7. **Sorties destinées à un shell** (pare-feu) : n'interpoler que des valeurs
    re-formatées depuis des données validées (entiers, adresses) ou filtrées par
    liste blanche (commentaire). Refuser, ne jamais nettoyer silencieusement.
-   Toute évolution de la syntaxe nftables se valide avec `nft -c -f`.
+   Toute évolution de la syntaxe nftables se valide avec `nft -c -f`, celle de la
+   sortie Nginx avec `nginx -t` (origines CSP filtrées par regex stricte).
 8. Pas de `data:` URI ni de style inline : `vite.config.ts` fixe
    `assetsInlineLimit: 0` et désactive le polyfill modulepreload (qui utilise fetch).
 
@@ -42,12 +43,21 @@ src/
   lib/clipboard.ts        navigator.clipboard.writeText
   lib/components.ts       composants réutilisables (copyButton, field, codeBlock...)
   lib/result.ts           type Result<T> pour les erreurs de saisie (pas d'exception)
+  lib/bytes.ts            UTF-8 (TextDecoder fatal), Base64/Base64URL/Hex stricts
+  lib/findings.ts         Severity (danger/warning/info/ok), Finding, tri par gravité
+  lib/time.ts             formatage des dates (locale, ISO UTC, relatif)
   styles/tokens.css       variables du thème sombre
   styles/base.css         mise en page et composants
   tools/<outil>/<outil>.ts  logique pure, sans DOM, testée (Vitest, env node)
   tools/<outil>/view.ts     rendu via h(), exporte mount(container)
   tools/cidr/             calculateur IPv4 (parseIPv4, computeSubnet, classifyScope)
   tools/firewall/         générateur ufw / nftables (réutilise parseNetwork de cidr)
+  tools/jwt/              inspecteur JWT (RFC 7519/7515) : décodage, alg, dates ;
+                          la signature n'est JAMAIS vérifiée (pas de clé côté client)
+  tools/encoding/         Base64/Base64URL/URL/Hex, SHA-256/384/512 via crypto.subtle,
+                          empreinte de fichier (File API, 512 Mio max)
+  tools/headers/          generator.ts (Vercel + Nginx) et analyzer.ts (sortie curl -sI) ;
+                          les deux sont croisés en test (générateur et vercel.json sans alerte)
 tests/                    tests transverses (politique d'en-têtes)
 scripts/                  outillage de build (.mjs, hors tsconfig)
 ```

@@ -1,6 +1,8 @@
 import { mountCidr } from '../tools/cidr/view';
+import { mountEncoding } from '../tools/encoding/view';
 import { mountFirewall } from '../tools/firewall/view';
-import { placeholder } from '../tools/placeholder';
+import { mountHeaders } from '../tools/headers/view';
+import { mountJwt } from '../tools/jwt/view';
 import type { ToolDefinition } from './types';
 
 /**
@@ -20,7 +22,7 @@ export const TOOLS: readonly ToolDefinition[] = [
     title: 'Décodeur et inspecteur JWT',
     navLabel: 'Inspecteur JWT',
     summary: 'Décodage Base64URL du header et du payload, contrôle des dates et de l\'algorithme.',
-    mount: placeholder('Phase 4'),
+    mount: mountJwt,
   },
   {
     id: 'firewall',
@@ -34,14 +36,14 @@ export const TOOLS: readonly ToolDefinition[] = [
     title: 'Encodage et empreintes cryptographiques',
     navLabel: 'Encodage / Hachage',
     summary: 'Base64, Base64URL, URL, hexadécimal et SHA-256/384/512 via Web Crypto.',
-    mount: placeholder('Phase 4'),
+    mount: mountEncoding,
   },
   {
     id: 'headers',
     title: 'En-têtes HTTP de sécurité',
     navLabel: 'En-têtes HTTP',
     summary: 'Analyse d\'en-têtes bruts (curl -sI) et génération pour Vercel et Nginx.',
-    mount: placeholder('Phase 4'),
+    mount: mountHeaders,
   },
 ];
 

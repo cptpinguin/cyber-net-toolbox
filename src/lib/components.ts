@@ -1,5 +1,6 @@
 import { copyText } from './clipboard';
 import { append, clear, h, setText, type Child } from './dom';
+import { SEVERITY_LABEL, sortFindings, type Finding } from './findings';
 
 const FEEDBACK_MS = 1500;
 
@@ -60,6 +61,54 @@ export interface SelectOption<T extends string> {
   readonly label: string;
 }
 
+export interface TextAreaOptions extends TextInputOptions {
+  readonly rows?: number;
+}
+
+export function textArea(options: TextAreaOptions): HTMLTextAreaElement {
+  const area = h('textarea', {
+    attrs: {
+      id: options.id,
+      class: 'input mono textarea',
+      rows: options.rows ?? 4,
+      autocomplete: 'off',
+      autocapitalize: 'off',
+      autocorrect: 'off',
+      spellcheck: 'false',
+      placeholder: options.placeholder ?? null,
+      'aria-describedby': options.describedBy ?? null,
+    },
+  });
+  // La valeur est affectée par propriété DOM (texte brut), jamais comme contenu HTML.
+  area.value = options.value ?? '';
+  return area;
+}
+
+export function checkbox(id: string, label: string, checked = false, hint?: string): { element: HTMLElement; input: HTMLInputElement } {
+  const input = h('input', { attrs: { type: 'checkbox', id, class: 'checkbox', checked } });
+  const element = h('div', { attrs: { class: 'field field-checkbox' } },
+    h('div', { attrs: { class: 'checkbox-row' } }, input, h('label', { attrs: { for: id } }, label)),
+    hint ? h('p', { attrs: { class: 'field-hint' } }, hint) : null,
+  );
+  return { element, input };
+}
+
+/** Liste de constats triés par gravité (critique en premier). */
+export function findingList(findings: readonly Finding[], prefix?: (finding: Finding) => string | null): HTMLElement {
+  return h('ul', { attrs: { class: 'findings' } },
+    sortFindings(findings).map((finding) => {
+      const scope = prefix?.(finding) ?? null;
+      return h('li', { attrs: { class: `finding finding-${finding.severity}` } },
+        h('span', { attrs: { class: `badge badge-${finding.severity}` } }, SEVERITY_LABEL[finding.severity]),
+        h('div', { attrs: { class: 'finding-body' } },
+          h('p', { attrs: { class: 'finding-title' } }, scope ? h('code', null, scope) : null, scope ? ' ' : null, finding.title),
+          finding.detail ? h('p', { attrs: { class: 'finding-detail' } }, finding.detail) : null,
+        ),
+      );
+    }),
+  );
+}
+
 export function selectInput<T extends string>(id: string, options: readonly SelectOption<T>[], initial: T): HTMLSelectElement {
   return h('select', { attrs: { id, class: 'input' } },
     options.map((o) => h('option', { attrs: { value: o.value, selected: o.value === initial } }, o.label)),
@@ -80,7 +129,7 @@ export function field(id: string, label: string, control: HTMLElement, hint?: st
 }
 
 /** Zone de messages annoncée aux lecteurs d'écran (erreurs / avertissements). */
-export function messageList(kind: 'error' | 'warning', messages: readonly string[]): HTMLElement | null {
+export function messageList(kind: 'error' | 'warning' | 'info', messages: readonly string[]): HTMLElement | null {
   if (messages.length === 0) return null;
   return h('ul', { attrs: { class: `messages messages-${kind}`, role: kind === 'error' ? 'alert' : 'status' } },
     messages.map((m) => h('li', null, m)),
