@@ -65,7 +65,8 @@ src/
                           render.ts (Block/Inline -> h()), navigation.ts (aide contextuelle
                           en mémoire, l'URL reste #/docs), view.ts (onglets, accordéons)
   data/                   contenu pédagogique typé : model.ts, build.ts (constructeurs),
-                          docs.ts (prise en main + fondamentaux), scenarios.ts, glossary.ts,
+                          docs.ts (prise en main + fondamentaux), guides.ts (modes d'emploi,
+                          6 sections par outil), scenarios.ts (exemples), glossary.ts,
                           editorial.ts (vérificateur de la règle éditoriale)
 tests/                    tests transverses (politique d'en-têtes)
 scripts/                  outillage de build (.mjs, hors tsconfig)
@@ -74,7 +75,8 @@ scripts/                  outillage de build (.mjs, hors tsconfig)
 Ajouter un outil : créer `src/tools/<id>/`, ajouter `ToolId`, puis l'entrée dans
 `registry.ts` avant `docs` (qui reste en dernier ; le shell gère titre, résumé,
 navigation et focus). Ajouter aussi son libellé dans `TOOL_NAMES` (catalog.ts, vérifié
-par test), son chapitre dans `BASICS` et au moins 3 scénarios.
+par test), son chapitre dans `BASICS`, son mode d'emploi dans `GUIDES` (même plan en
+6 sections, libellés identiques à ceux de sa vue) et au moins 3 exemples.
 
 Raccourcis : `1`–`6` hors champ (détection par `event.code`, compatible AZERTY ;
 Alt+chiffre est réservé au navigateur), `?` ouvre la documentation (`event.key`),
@@ -95,6 +97,11 @@ Alt+chiffre est réservé au navigateur), `?` ouvre la documentation (`event.key
 - Exemples : adresses RFC 5737 et domaines RFC 2606 uniquement.
 - Le texte est scanné comme du code : ne pas écrire un nom d'API réseau suivi d'une
   parenthèse, ni un accès HTML interdit, même dans un commentaire.
+- Cinq onglets : Prise en main, Fondamentaux (notions), Modes d'emploi (notice de
+  l'écran, cible du bouton « Aide sur cet outil »), Exemples (scénarios), Glossaire.
+  Toute modification d'un libellé dans une vue d'outil se reporte dans `guides.ts`.
+- Les commandes données couvrent Linux et, quand elle diffère, la variante Windows
+  (`curl.exe` sous PowerShell, `Get-FileHash`, `NUL` au lieu de `/dev/null`).
 - Import statique assumé (pas de chargement différé) : disponibilité immédiate.
 
 ## Commandes

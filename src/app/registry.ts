@@ -50,7 +50,7 @@ export const TOOLS: readonly ToolDefinition[] = [
     id: 'docs',
     title: 'Documentation et glossaire',
     navLabel: 'Documentation',
-    summary: 'Prise en main, fondamentaux réseau et sécurité, scénarios terrain et glossaire de A à Z.',
+    summary: 'Prise en main, fondamentaux, mode d\'emploi de chaque outil, exemples terrain et glossaire de A à Z.',
     mount: mountDocs,
   },
 ];

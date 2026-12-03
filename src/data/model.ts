@@ -6,8 +6,8 @@
  * une chaîne devient toujours un nœud texte, même si elle contient « <script> ».
  *
  * RÈGLE ÉDITORIALE (vérifiée par src/data/data.test.ts) : dans les rubriques
- * « Prise en main », « Fondamentaux » et « Modes d'emploi », la première
- * occurrence d'un terme du glossaire dans une section ou un scénario est soit
+ * « Prise en main », « Fondamentaux », « Modes d'emploi » et « Exemples », la
+ * première occurrence d'un terme du glossaire dans une section ou un scénario est soit
  * un renvoi `{ term }`, soit immédiatement suivie d'une explication entre
  * parenthèses. Un débutant comprend ainsi chaque phrase sans chercher ailleurs.
  */

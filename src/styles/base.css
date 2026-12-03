@@ -1062,13 +1062,15 @@ mark {
     overflow-x: auto;
   }
 
-  /* Quatre onglets sur deux lignes : aucun onglet caché hors écran. */
+  /* Cinq onglets sur deux lignes (3 + 2) : aucun onglet caché hors écran. */
   .doc-tabs {
     flex-wrap: wrap;
     overflow-x: visible;
   }
 
   .doc-tab {
-    flex: 1 1 45%;
+    flex: 1 1 30%;
+    padding-right: var(--space-2);
+    padding-left: var(--space-2);
   }
 }

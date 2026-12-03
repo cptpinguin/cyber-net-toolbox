@@ -1,5 +1,5 @@
 /**
- * Rubrique 3 : modes d'emploi. Au moins trois scénarios par outil, chacun
+ * Rubrique « Exemples » : au moins trois scénarios concrets par outil, chacun
  * structuré Contexte -> Étapes -> Interprétation -> Pièges.
  *
  * Données d'exemple : adresses de documentation (RFC 5737) et domaines
@@ -427,6 +427,7 @@ const HEADERS: readonly Scenario[] = [
     pitfalls: [
       [c('-I'), ' envoie une requête ', t('HEAD', 'methode-http'), ' : certains ', t('serveurs', 'client-serveur'), ' y répondent avec d\'autres en-têtes qu\'en GET. En cas de doute, utilisez ', c('curl -s -D - -o /dev/null URL'), '.'],
       ['Les en-têtes peuvent différer selon la page : testez aussi une page de connexion ou d\'', t('API', 'api'), '.'],
+      ['Sous Windows PowerShell, écrivez ', c('curl.exe'), ' : « curl » seul y désigne une autre commande (voir l\'onglet « Modes d\'emploi », outil d\'en-têtes).'],
     ],
   },
   {
