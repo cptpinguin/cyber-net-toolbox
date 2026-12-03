@@ -27,6 +27,8 @@ const ALLOWED_ATTRIBUTES: ReadonlySet<string> = new Set([
   'autocorrect', 'inputmode', 'enterkeyhint', 'min', 'max', 'step', 'minlength', 'maxlength',
   'pattern', 'required', 'readonly', 'disabled', 'checked', 'selected', 'multiple',
   'rows', 'cols', 'wrap', 'open', 'datetime', 'colspan', 'rowspan', 'scope', 'start',
+  // Texte pur : intitulé d'un <optgroup> (menus des panneaux du mode scindé).
+  'label',
 ]);
 
 const ARIA_OR_DATA = /^(aria|data)-[a-z0-9]+(-[a-z0-9]+)*$/;

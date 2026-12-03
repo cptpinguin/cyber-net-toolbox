@@ -36,6 +36,8 @@
   --space-8: 2rem;
 
   --radius: 6px;
-  --sidebar-width: 16rem;
+  --sidebar-width: 17rem;
+  --sidebar-collapsed-width: 4rem;
+  --transition: 180ms ease;
   --focus-ring: 0 0 0 2px var(--color-bg), 0 0 0 4px var(--color-accent);
 }

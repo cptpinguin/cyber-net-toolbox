@@ -1,7 +1,8 @@
 /**
  * Rubrique « Modes d'emploi » : la notice de chaque outil, écran par écran.
  *
- * Plan identique pour les cinq outils :
+ * Plan identique pour les onze outils (modules d'administration et de
+ * cryptographie dans guides-admin.ts) :
  *  1. à quoi sert l'outil (et ce qu'il ne fait pas) ;
  *  2. avant de commencer (prérequis, variantes Windows) ;
  *  3. l'écran, champ par champ ;
@@ -15,6 +16,7 @@
 import { MAX_FILE_BYTES } from '../tools/encoding/encoding';
 import { COMMENT_MAX_LENGTH } from '../tools/firewall/firewall';
 import { b, c, callout, code, go, ol, p, t, table, ul } from './build';
+import { CHMOD_GUIDE, DIFF_GUIDE, LVM_GUIDE, REGEX_GUIDE, SECRETS_GUIDE, SSH_GUIDE } from './guides-admin';
 import type { DocChapter } from './model';
 
 const MIB = MAX_FILE_BYTES / (1024 * 1024);
@@ -607,4 +609,7 @@ const HEADERS: DocChapter = {
   ],
 };
 
-export const GUIDES: readonly DocChapter[] = [CIDR, JWT, FIREWALL, ENCODING, HEADERS];
+/** Même ordre que la barre latérale. */
+export const GUIDES: readonly DocChapter[] = [
+  CIDR, FIREWALL, HEADERS, CHMOD_GUIDE, LVM_GUIDE, REGEX_GUIDE, DIFF_GUIDE, JWT, ENCODING, SSH_GUIDE, SECRETS_GUIDE,
+];

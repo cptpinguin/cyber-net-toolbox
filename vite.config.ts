@@ -29,6 +29,9 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
+    // Par défaut, Vitest remplace le contenu des CSS par une chaîne vide, même
+    // avec ?raw : layout.test.ts vérifie les règles de ratio de base.css.
+    css: { include: [/src\/styles\/base\.css/] },
     include: ['src/**/*.test.ts', 'tests/**/*.test.ts', 'scripts/**/*.test.mjs'],
   },
 });

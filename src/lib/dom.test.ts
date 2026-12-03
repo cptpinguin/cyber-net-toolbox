@@ -19,7 +19,7 @@ describe('dom : politique d\'attributs', () => {
     'refuse l\'attribut à risque %s',
     (name) => expect(isAllowedAttribute(name)).toBe(false),
   );
-  it.each(['class', 'id', 'aria-label', 'aria-current', 'data-state', 'data-tool-id', 'spellcheck'])(
+  it.each(['class', 'id', 'aria-label', 'aria-current', 'data-state', 'data-tool-id', 'spellcheck', 'label', 'aria-keyshortcuts'])(
     'accepte %s',
     (name) => expect(isAllowedAttribute(name)).toBe(true),
   );

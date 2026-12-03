@@ -62,7 +62,7 @@ export function renderBlock(block: Block, ctx: RenderContext): HTMLElement {
     case 'code':
       return codeBlock(block.title, block.code).element;
     case 'table':
-      // Conteneur défilant : sur mobile, la table défile seule.
+      // Conteneur défilant : une table plus large que le panneau défile seule.
       return h('div', { attrs: { class: 'table-scroll', role: 'region', 'aria-label': block.caption, tabindex: 0 } },
         h('table', { attrs: { class: 'result-table doc-table' } },
           h('caption', { attrs: { class: 'doc-caption' } }, block.caption),

@@ -43,3 +43,13 @@ export function startRouter<T extends string>(
 export function navigate(id: string): void {
   window.location.hash = routeHref(id);
 }
+
+/**
+ * Met l'URL en accord avec le panneau principal SANS entrée d'historique ni
+ * événement hashchange : utilisé quand l'outil de gauche change par un
+ * échange de panneaux (l'outil est déjà monté, rien à recharger).
+ */
+export function replaceRoute(id: string): void {
+  if (window.location.hash === routeHref(id)) return;
+  window.history.replaceState(null, '', `${window.location.pathname}${routeHref(id)}`);
+}
