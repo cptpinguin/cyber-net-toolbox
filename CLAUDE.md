@@ -1,0 +1,79 @@
+# CLAUDE.md — cyber-net-toolbox
+
+Boîte à outils web cybersécurité & réseau, 100 % côté client, déployée sur Vercel.
+Stack : Vite 8 + TypeScript 7 (strict) + CSS natif. Aucune dépendance de production.
+
+## Invariants de sécurité (non négociables)
+
+1. **Aucune requête réseau sortante.** Pas de fetch/XHR/WebSocket/sendBeacon, pas de
+   CDN, pas de police distante, pas d'analytics ni de télémétrie. La CSP de
+   `vercel.json` (`default-src 'none'`, `connect-src 'none'`, Trusted Types) est
+   verrouillée par `tests/security-headers.test.ts` : ne pas affaiblir ce test.
+2. **Aucune saisie utilisateur dans l'URL** (ni query, ni fragment). Le fragment ne
+   contient que l'identifiant d'un outil (`#/cidr`) ; le routeur purge le reste.
+3. **Rendu DOM exclusivement via `h()` / `setText()` de `src/lib/dom.ts`.**
+   Interdits : affectations HTML (`.innerHTML`, `.outerHTML`, `insertAdjacentHTML`),
+   `document.write`, `eval`, `new Function`, attributs `on*`, attribut `style`,
+   `href` non fragment. Contrôlé par `scripts/check-unsafe-sinks.mjs` (build) et
+   par Trusted Types (navigateur).
+4. **Zéro dépendance de production.** Toute nouvelle devDependency doit être
+   justifiée ; `.npmrc` impose `ignore-scripts=true` et `save-exact=true`.
+5. **Opérations IPv4 bit à bit** : toujours terminer par `>>> 0` (entiers non signés).
+6. **Cryptographie** : Web Crypto API uniquement (`crypto.subtle`,
+   `crypto.getRandomValues`). Jamais `Math.random` pour de l'entropie.
+7. Pas de `data:` URI ni de style inline : `vite.config.ts` fixe
+   `assetsInlineLimit: 0` et désactive le polyfill modulepreload (qui utilise fetch).
+
+## Architecture
+
+```
+src/
+  main.ts                 amorçage (CSS + startApp)
+  app/types.ts            ToolId, ToolDefinition
+  app/registry.ts         déclaration ordonnée des 5 outils (ordre = touches 1..5)
+  app/router.ts           routage par fragment, normalisation via replaceState
+  app/shortcuts.ts        raccourcis (logique pure resolveShortcut + installation)
+  app/shell.ts            mise en page, cycle de vie mount/teardown des outils
+  lib/dom.ts              fabrique DOM sûre (listes fermées balises/attributs)
+  lib/clipboard.ts        navigator.clipboard.writeText
+  lib/components.ts       composants réutilisables (copyButton)
+  styles/tokens.css       variables du thème sombre
+  styles/base.css         mise en page et composants
+  tools/<outil>/<outil>.ts  logique pure, sans DOM, testée (Vitest, env node)
+  tools/<outil>/view.ts     rendu via h(), exporte mount(container)
+tests/                    tests transverses (politique d'en-têtes)
+scripts/                  outillage de build (.mjs, hors tsconfig)
+```
+
+Ajouter un outil : créer `src/tools/<id>/`, ajouter `ToolId`, puis l'entrée dans
+`registry.ts` (le shell gère titre, résumé, navigation et focus).
+
+Raccourcis : `1`–`5` hors champ (détection par `event.code`, compatible AZERTY ;
+Alt+chiffre est réservé au navigateur), `/` focus premier champ, `Échap` quitte.
+
+## Commandes
+
+| Commande | Rôle |
+|---|---|
+| `npm ci` | installation reproductible depuis le lockfile |
+| `npm run dev` | serveur de dev (la CSP ne s'y applique PAS) |
+| `npm test` / `npm run test:watch` | Vitest, environnement node |
+| `npm run typecheck` | `tsc --noEmit` (app + vite.config.ts) |
+| `npm run check:sinks` | détection des sinks DOM dangereux dans `src/` et `index.html` |
+| `npm run build:ci` | typecheck + tests + sinks + build — commande exécutée par Vercel |
+| `npm run preview` | sert `dist/` AVEC les en-têtes de `vercel.json` (test de la CSP) |
+
+## Déploiement
+
+- Projet Vercel `cyber-net-toolbox`, preset `vite`, sortie `dist/`, Node >= 22.12.
+- Les déploiements sont protégés par SSO Vercel : tester la CSP en local via
+  `npm run preview` (mêmes en-têtes que la production).
+- `vercel.json` : utiliser `headers` / `rewrites`, jamais la propriété dépréciée `routes`.
+- La barre d'outils Vercel injectée sur les previews est bloquée par la CSP : les
+  violations correspondantes dans la console sont attendues.
+
+## Méthode de travail
+
+Développement par phases avec validation explicite de l'utilisateur entre chaque
+phase. Pas de Pull Request sans demande explicite. Expliquer le raisonnement avant
+d'écrire du code ; réponses en français, sans émoticônes.
